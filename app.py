@@ -1,7 +1,7 @@
 import streamlit as st
 import os
 import google.generativeai as genai
-
+print("google-genai مثبتة بنجاح!")
 # ---------------------------
 # 1. إعداد الصفحة
 # ---------------------------
