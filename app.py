@@ -1,7 +1,13 @@
 import streamlit as st
 import os
-from google import genai
+# تم التعديل: استخدام الاستيراد الصحيح الذي يدعم مكتبة google-genai المثبتة
+from google import genai 
+
+# ---------------------------
+# رسالة التأكيد (للتأكد من التثبيت الناجح في السجل)
 print("google-genai مثبتة بنجاح!")
+# ---------------------------
+
 # ---------------------------
 # 1. إعداد الصفحة
 # ---------------------------
@@ -12,15 +18,18 @@ st.set_page_config(
 )
 
 # ---------------------------
-# 2. قراءة مفتاح API من البيئة
+# 2. قراءة مفتاح API من البيئة وتهيئة العميل
 # ---------------------------
 api_key = os.environ.get("GEMINI_API_KEY")
 
 if not api_key:
-    st.error("⚠️ API Key غير موجود. الرجاء وضع GEMINI_API_KEY في متغيرات البيئة.")
+    # سيظهر هذا الخطأ إذا لم يتم إعداد المفتاح السري بشكل صحيح في Streamlit Cloud (قسم Secrets)
+    st.error("⚠️ API Key غير موجود. الرجاء وضع GEMINI_API_KEY في متغيرات البيئة أو قسم Secrets.")
     st.stop()
 
-genai.configure(api_key=api_key)
+# ⚠️ التعديل الحاسم: استخدام كائن العميل بدلاً من genai.configure
+# هذا الكائن هو الذي يستخدم المفتاح للتواصل مع API
+client = genai.Client(api_key=api_key)
 
 # ---------------------------
 # 3. واجهة المستخدم
@@ -56,13 +65,10 @@ if generate_btn:
         st.warning("⚠️ Please enter the core idea.")
     else:
         try:
-            # تهيئة الموديل
-            model = genai.GenerativeModel(
-                model_name="gemini-2.5-flash",
-                system_instruction="You are a Lead Prompt Architect. Follow the 26 principles to generate a professional prompt. Output must be in English."
-            )
+            # 1. تعريف تعليمات النظام بشكل منفصل
+            system_instruction = "You are a Lead Prompt Architect. Follow the 26 principles to generate a professional prompt. Output must be in English."
 
-            # تجهيز رسالة المستخدم
+            # 2. تجهيز رسالة المستخدم
             normalized_example = example.strip() if example else ""
             example_value = normalized_example if normalized_example else "Not Provided"
 
@@ -76,20 +82,27 @@ Task: Architect a professional, high-precision prompt based on these inputs:
 You MUST:
 - Apply the 26 principles described in the system instruction.
 - Respect the Auto-Delete Protocol for the # Few-Shot Examples section:
-  - If Example is exactly "Not Provided", you MUST COMPLETELY DELETE the line:
-    # Few-Shot Examples: [DELETE THIS LINE COMPLETELY IF NO USER EXAMPLE PROVIDED]
+  - If Example is exactly "Not Provided", you MUST COMPLETELY DELETE the line containing the 'Few-Shot Examples' tag.
   - Do NOT replace it with any alternative text.
 - Output the final engineered prompt in English inside a Markdown code block.
 """
-
+            
             with col2:
                 st.subheader("2. Generated Prompt")
                 with st.spinner("Generating high-precision prompt..."):
-                    response = model.generate_content(user_message_content)
+                    
+                    # ⚠️ التعديل الحاسم: استخدام client.models.generate_content
+                    # ودمج تعليمات النظام في الاستدعاء (وهي الطريقة المفضلة عند استخدام Client)
+                    response = client.models.generate_content(
+                        model="gemini-2.5-flash",
+                        contents=user_message_content,
+                        config={"system_instruction": system_instruction} 
+                    )
 
                     final_prompt = response.text if hasattr(response, "text") else str(response)
                     st.code(final_prompt, language="markdown")
                     st.success("Prompt generated successfully! Copy the code above and use it with any model.")
 
         except Exception as e:
+            # عرض رسالة الخطأ للمستخدم
             st.error(f"Error in connection or configuration: {e}")
