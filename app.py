@@ -1,15 +1,12 @@
 import streamlit as st
 import os
-# تم التعديل: استخدام الاستيراد الصحيح الذي يدعم مكتبة google-genai المثبتة
+
 from google import genai 
 
-# ---------------------------
-# رسالة التأكيد (للتأكد من التثبيت الناجح في السجل)
 print("google-genai مثبتة بنجاح!")
 # ---------------------------
 
-# ---------------------------
-# 1. إعداد الصفحة
+# ---------------------------ة
 # ---------------------------
 st.set_page_config(
     page_title="Prompt Architect AI (Gemini)",
@@ -18,21 +15,18 @@ st.set_page_config(
 )
 
 # ---------------------------
-# 2. قراءة مفتاح API من البيئة وتهيئة العميل
 # ---------------------------
 api_key = os.environ.get("GEMINI_API_KEY")
 
 if not api_key:
-    # سيظهر هذا الخطأ إذا لم يتم إعداد المفتاح السري بشكل صحيح في Streamlit Cloud (قسم Secrets)
+  
     st.error("⚠️ API Key غير موجود. الرجاء وضع GEMINI_API_KEY في متغيرات البيئة أو قسم Secrets.")
     st.stop()
 
-# ⚠️ التعديل الحاسم: استخدام كائن العميل بدلاً من genai.configure
-# هذا الكائن هو الذي يستخدم المفتاح للتواصل مع API
+
 client = genai.Client(api_key=api_key)
 
-# ---------------------------
-# 3. واجهة المستخدم
+
 # ---------------------------
 st.title("🏗️ Prompt Architect (Gemini Powered)")
 st.markdown("Transform your idea into a high-precision prompt using Gemini 2.5 Flash and the 26 principles.")
@@ -58,17 +52,15 @@ with col1:
     generate_btn = st.button("Generate Prompt 🚀", type="primary", use_container_width=True)
 
 # ---------------------------
-# 4. منطق التشغيل
 # ---------------------------
 if generate_btn:
     if not user_idea.strip():
         st.warning("⚠️ Please enter the core idea.")
     else:
         try:
-            # 1. تعريف تعليمات النظام بشكل منفصل
+          
             system_instruction = "You are a Lead Prompt Architect. Follow the 26 principles to generate a professional prompt. Output must be in English."
 
-            # 2. تجهيز رسالة المستخدم
             normalized_example = example.strip() if example else ""
             example_value = normalized_example if normalized_example else "Not Provided"
 
@@ -91,8 +83,7 @@ You MUST:
                 st.subheader("2. Generated Prompt")
                 with st.spinner("Generating high-precision prompt..."):
                     
-                    # ⚠️ التعديل الحاسم: استخدام client.models.generate_content
-                    # ودمج تعليمات النظام في الاستدعاء (وهي الطريقة المفضلة عند استخدام Client)
+                  
                     response = client.models.generate_content(
                         model="gemini-2.5-flash",
                         contents=user_message_content,
